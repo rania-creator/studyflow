@@ -1,3 +1,10 @@
+const {
+  createStudyPlan,
+  getDaysUntilDeadline,
+  getLocalDateString,
+  validateTaskInput
+} = window.StudyFlowLogic;
+
 const STORAGE_KEY = "studyflow.tasks";
 const AVAILABLE_HOURS_STORAGE_KEY = "studyflow.availableHours";
 const DEFAULT_AVAILABLE_HOURS = 4;
@@ -34,14 +41,6 @@ const postponedList = document.querySelector("#postponed-list");
 let tasks = [];
 let storageReady = true;
 let availableStudyHours = DEFAULT_AVAILABLE_HOURS;
-
-function getLocalDateString(date = new Date()) {
-  // Gebruik de lokale kalenderdatum, zodat deadlines niet door UTC verschuiven.
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
 
 function showMessage(message, isError = false) {
   formMessage.textContent = message;
@@ -149,11 +148,7 @@ function formatStudyTime(hours) {
 }
 
 function getDeadlineInfo(deadline) {
-  const today = getLocalDateString();
-  // Vergelijk lokale middernachten om verschuivingen rond zomertijd te vermijden.
-  const daysUntilDeadline = Math.round(
-    (new Date(`${deadline}T00:00:00`).getTime() - new Date(`${today}T00:00:00`).getTime()) / 86400000
-  );
+  const daysUntilDeadline = getDaysUntilDeadline(deadline);
   let label;
 
   if (daysUntilDeadline < 0) {
@@ -283,36 +278,6 @@ function updateCurrentDate() {
   deadlineInput.min = dateString;
 }
 
-function buildStudyPlan() {
-  const priorityOrder = { laag: 1, gemiddeld: 2, hoog: 3 };
-  // Zet urgente taken vooraan, daarna de hoogste prioriteit en de vroegste deadline.
-  const orderedTasks = tasks
-    .filter((task) => !task.completed)
-    .map((task, index) => ({ task, index, deadlineInfo: getDeadlineInfo(task.deadline) }))
-    .sort((first, second) => (
-      Number(second.deadlineInfo.urgent) - Number(first.deadlineInfo.urgent)
-      || priorityOrder[second.task.priority] - priorityOrder[first.task.priority]
-      || first.task.deadline.localeCompare(second.task.deadline)
-      || first.index - second.index
-    ));
-
-  const planned = [];
-  const postponed = [];
-  let remainingHours = availableStudyHours;
-
-  // Sla een taak over als die niet past; kleinere taken kunnen de resterende tijd vullen.
-  orderedTasks.forEach(({ task, deadlineInfo }) => {
-    if (task.studyTime <= remainingHours + Number.EPSILON) {
-      planned.push({ task, deadlineInfo });
-      remainingHours = Math.max(0, remainingHours - task.studyTime);
-    } else {
-      postponed.push({ task, deadlineInfo });
-    }
-  });
-
-  return { planned, postponed, remainingHours };
-}
-
 function renderPlannedTask({ task, deadlineInfo }, index) {
   const priorityClass = {
     laag: "plan-mint",
@@ -345,7 +310,7 @@ function renderPlannedTask({ task, deadlineInfo }, index) {
   name.textContent = task.name;
 
   const deadline = document.createElement("small");
-  deadline.textContent = `Deadline ${deadlineInfo.label} · ${formatStudyTime(task.studyTime)}`;
+  deadline.textContent = `Deadline ${getDeadlineInfo(task.deadline).label} · ${formatStudyTime(task.studyTime)}`;
 
   details.append(meta, name, deadline);
   item.append(sequence, dot, details);
@@ -363,14 +328,15 @@ function renderPostponedTask({ task, deadlineInfo }) {
   duration.textContent = formatStudyTime(task.studyTime);
 
   const reason = document.createElement("small");
-  reason.textContent = `Doorgeschoven · deadline ${deadlineInfo.label} · prioriteit ${priorityLabels[task.priority].toLowerCase()}`;
+  reason.textContent = `Doorgeschoven · deadline ${getDeadlineInfo(task.deadline).label} · prioriteit ${priorityLabels[task.priority].toLowerCase()}`;
 
   item.append(name, duration, reason);
   return item;
 }
 
 function updateStudyPlan() {
-  const { planned, postponed, remainingHours } = buildStudyPlan();
+  const { planned, postponed, remainingHours } =
+    createStudyPlan(tasks, availableStudyHours);
   const plannedHours = availableStudyHours - remainingHours;
 
   availableHoursInput.value = String(availableStudyHours);
@@ -444,29 +410,19 @@ taskForm.addEventListener("submit", (event) => {
   const priority = priorityInput.value;
   const studyTime = Number(studyTimeInput.value);
 
-  if (name.length === 0) {
-    showMessage("Vul een taaknaam in.", true);
-    taskNameInput.focus();
-    return;
-  }
-  if (deadline.length === 0) {
-    showMessage("Kies een deadline.", true);
-    deadlineInput.focus();
-    return;
-  }
-  if (deadline < getLocalDateString()) {
-    showMessage("De deadline mag niet in het verleden liggen.", true);
-    deadlineInput.focus();
-    return;
-  }
-  if (!hasPriority(priority)) {
-    showMessage("Kies een geldige prioriteit.", true);
-    priorityInput.focus();
-    return;
-  }
-  if (studyTimeInput.value.trim() === "" || !Number.isFinite(studyTime) || studyTime <= 0) {
-    showMessage("De geschatte studietijd moet groter zijn dan 0 uur.", true);
-    studyTimeInput.focus();
+  const validationError = validateTaskInput({ name, deadline, priority, studyTime });
+  const validationMessages = {
+    "empty-name": ["Vul een taaknaam in.", taskNameInput],
+    "missing-deadline": ["Kies een deadline.", deadlineInput],
+    "invalid-deadline": ["Kies een geldige deadline.", deadlineInput],
+    "past-deadline": ["De deadline mag niet in het verleden liggen.", deadlineInput],
+    "invalid-priority": ["Kies een geldige prioriteit.", priorityInput],
+    "invalid-study-time": ["De geschatte studietijd moet groter zijn dan 0 uur.", studyTimeInput]
+  };
+  if (validationError) {
+    const [message, input] = validationMessages[validationError];
+    showMessage(message, true);
+    input.focus();
     return;
   }
   if (studyTimeInput.validity.stepMismatch) {
