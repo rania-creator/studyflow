@@ -106,8 +106,48 @@
     return { planned, postponed, remainingHours };
   }
 
+  function createExampleTasks(today = getLocalDateString()) {
+    if (!isValidDateString(today)) {
+      throw new RangeError("De huidige datum moet een geldige datum zijn.");
+    }
+
+    function getFutureDeadline(days) {
+      const date = new Date(`${today}T00:00:00.000Z`);
+      date.setUTCDate(date.getUTCDate() + days);
+      return date.toISOString().slice(0, 10);
+    }
+
+    return [
+      {
+        id: "voorbeeld-java",
+        name: "Java studeren",
+        deadline: getFutureDeadline(7),
+        priority: "hoog",
+        studyTime: 1,
+        completed: false
+      },
+      {
+        id: "voorbeeld-database",
+        name: "Database oefeningen maken",
+        deadline: getFutureDeadline(10),
+        priority: "gemiddeld",
+        studyTime: 2,
+        completed: false
+      },
+      {
+        id: "voorbeeld-webproject",
+        name: "Webproject voorbereiden",
+        deadline: getFutureDeadline(14),
+        priority: "laag",
+        studyTime: 1,
+        completed: false
+      }
+    ];
+  }
+
   return {
     createStudyPlan,
+    createExampleTasks,
     getDaysUntilDeadline,
     getLocalDateString,
     isValidDateString,
