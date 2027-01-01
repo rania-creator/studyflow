@@ -1,4 +1,5 @@
 const {
+  createExampleTasks,
   createStudyPlan,
   getDaysUntilDeadline,
   getLocalDateString,
@@ -115,7 +116,15 @@ function loadTasks() {
   try {
     const storedTasks = localStorage.getItem(STORAGE_KEY);
     if (storedTasks === null) {
-      return [];
+      const exampleTasks = createExampleTasks();
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(exampleTasks));
+        return exampleTasks;
+      } catch (error) {
+        storageReady = false;
+        showMessage("Voorbeeldtaken konden niet worden opgeslagen.", true);
+        return [];
+      }
     }
 
     const parsedTasks = JSON.parse(storedTasks);

@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  createExampleTasks,
   createStudyPlan,
   validateTaskInput
 } = require("../studyflow-logic.js");
@@ -115,5 +116,24 @@ test("geeft een lege planning terug voor een lege takenlijst", () => {
     planned: [],
     postponed: [],
     remainingHours: 4
+  });
+});
+
+test("maakt drie voorbeeldtaken met dynamische deadlines in de toekomst", () => {
+  const exampleTasks = createExampleTasks(TODAY);
+
+  assert.deepEqual(exampleTasks.map((task) => ({
+    name: task.name,
+    priority: task.priority,
+    studyTime: task.studyTime,
+    completed: task.completed
+  })), [
+    { name: "Java studeren", priority: "hoog", studyTime: 1, completed: false },
+    { name: "Database oefeningen maken", priority: "gemiddeld", studyTime: 2, completed: false },
+    { name: "Webproject voorbereiden", priority: "laag", studyTime: 1, completed: false }
+  ]);
+
+  exampleTasks.forEach((task) => {
+    assert.ok(task.deadline > TODAY);
   });
 });
