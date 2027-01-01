@@ -74,7 +74,7 @@ Voor de tests heb je Node.js nodig. Voer vanuit de projectmap uit:
 node --test
 ```
 
-Dit voert de tien automatische tests uit. Ze controleren onder andere de taakvolgorde, de beschikbare studietijd, het doorschuiven, afgeronde taken, ongeldige invoer en de voorbeeldtaken.
+Dit voert de elf automatische tests uit. Ze controleren onder andere de taakvolgorde, de beschikbare studietijd, het doorschuiven, afgeronde taken, ongeldige invoer, browsercompatibiliteit en de voorbeeldtaken.
 
 ## Gegevens
 
