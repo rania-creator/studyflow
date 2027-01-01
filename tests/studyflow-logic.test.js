@@ -100,6 +100,33 @@ test("weigert negatieve studietijd", () => {
   }, TODAY), "invalid-study-time");
 });
 
+test("valideert prioriteit zonder Object.hasOwn", () => {
+  const originalHasOwn = Object.hasOwn;
+
+  try {
+    Object.hasOwn = undefined;
+
+    assert.equal(validateTaskInput({
+      name: "Taak",
+      deadline: "2027-01-02",
+      priority: "hoog",
+      studyTime: 1
+    }, TODAY), null);
+    assert.equal(validateTaskInput({
+      name: "Taak",
+      deadline: "2027-01-02",
+      priority: "onbekend",
+      studyTime: 1
+    }, TODAY), "invalid-priority");
+  } finally {
+    if (originalHasOwn === undefined) {
+      delete Object.hasOwn;
+    } else {
+      Object.hasOwn = originalHasOwn;
+    }
+  }
+});
+
 test("schuift alle taken door als er nul studie-uren beschikbaar zijn", () => {
   const plan = createStudyPlan([
     makeTask("taak-een", { daysUntilDeadline: 0 }),

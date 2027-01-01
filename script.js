@@ -3,6 +3,7 @@ const {
   createStudyPlan,
   getDaysUntilDeadline,
   getLocalDateString,
+  isValidPriority,
   validateTaskInput
 } = window.StudyFlowLogic;
 
@@ -19,10 +20,6 @@ const priorityClasses = {
   gemiddeld: "priority-medium",
   hoog: "priority-high"
 };
-
-function hasPriority(priority) {
-  return Object.prototype.hasOwnProperty.call(priorityLabels, priority);
-}
 
 const taskForm = document.querySelector("#task-form");
 const taskNameInput = document.querySelector("#task-name");
@@ -106,7 +103,7 @@ function isValidStoredTask(task) {
     && /^\d{4}-\d{2}-\d{2}$/.test(task.deadline)
     && deadlineDate !== null
     && getLocalDateString(deadlineDate) === task.deadline
-    && hasPriority(task.priority)
+    && isValidPriority(task.priority)
     && Number.isFinite(task.studyTime)
     && task.studyTime > 0
     && typeof task.completed === "boolean";

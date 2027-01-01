@@ -35,6 +35,10 @@
     return Math.round((deadlineTime - todayTime) / DAY_IN_MILLISECONDS);
   }
 
+  function isValidPriority(priority) {
+    return Object.prototype.hasOwnProperty.call(priorityOrder, priority);
+  }
+
   function validateTaskInput({ name, deadline, priority, studyTime }, today = getLocalDateString()) {
     if (typeof name !== "string" || name.trim().length === 0) {
       return "empty-name";
@@ -48,7 +52,7 @@
     if (getDaysUntilDeadline(deadline, today) < 0) {
       return "past-deadline";
     }
-    if (!Object.prototype.hasOwnProperty.call(priorityOrder, priority)) {
+    if (!isValidPriority(priority)) {
       return "invalid-priority";
     }
     if (!Number.isFinite(studyTime) || studyTime <= 0) {
@@ -151,6 +155,7 @@
     getDaysUntilDeadline,
     getLocalDateString,
     isValidDateString,
+    isValidPriority,
     validateTaskInput
   };
 }));
