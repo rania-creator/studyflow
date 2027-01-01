@@ -1,4 +1,6 @@
 const STORAGE_KEY = "studyflow.tasks";
+const AVAILABLE_HOURS_STORAGE_KEY = "studyflow.availableHours";
+const DEFAULT_AVAILABLE_HOURS = 4;
 const priorityLabels = {
   laag: "Laag",
   gemiddeld: "Gemiddeld",
@@ -21,9 +23,17 @@ const priorityInput = document.querySelector("#priority");
 const studyTimeInput = document.querySelector("#study-time");
 const taskList = document.querySelector("#task-list");
 const formMessage = document.querySelector("#form-message");
+const availabilityForm = document.querySelector("#availability-form");
+const availableHoursInput = document.querySelector("#available-hours");
+const availabilityMessage = document.querySelector("#availability-message");
+const planTimeline = document.querySelector("#plan-timeline");
+const planSummary = document.querySelector("#plan-summary");
+const postponedCount = document.querySelector("#postponed-count");
+const postponedList = document.querySelector("#postponed-list");
 
 let tasks = [];
 let storageReady = true;
+let availableStudyHours = DEFAULT_AVAILABLE_HOURS;
 
 function getLocalDateString(date = new Date()) {
   // Gebruik de lokale kalenderdatum, zodat deadlines niet door UTC verschuiven.
@@ -36,6 +46,33 @@ function getLocalDateString(date = new Date()) {
 function showMessage(message, isError = false) {
   formMessage.textContent = message;
   formMessage.classList.toggle("error", isError);
+}
+
+function showAvailabilityMessage(message, isError = false) {
+  availabilityMessage.textContent = message;
+  availabilityMessage.classList.toggle("error", isError);
+}
+
+function loadAvailableStudyHours() {
+  try {
+    const storedHours = localStorage.getItem(AVAILABLE_HOURS_STORAGE_KEY);
+    if (storedHours === null) {
+      return DEFAULT_AVAILABLE_HOURS;
+    }
+
+    const hours = Number(storedHours);
+    if (storedHours.trim() === "" || !Number.isFinite(hours) || hours < 0) {
+      throw new Error("Ongeldige beschikbare studietijd.");
+    }
+
+    return hours;
+  } catch (error) {
+    showAvailabilityMessage(
+      "Je opgeslagen beschikbare tijd kon niet worden gelezen. De standaardinstelling is 4 uur.",
+      true
+    );
+    return DEFAULT_AVAILABLE_HOURS;
+  }
 }
 
 function isValidStoredTask(task) {
@@ -131,7 +168,7 @@ function getDeadlineInfo(deadline) {
       .replace(".", "");
   }
 
-  return { label, urgent: daysUntilDeadline <= 2 };
+  return { label, urgent: daysUntilDeadline <= 2, daysUntilDeadline };
 }
 
 function createTaskButton(className, label, action, taskId, pressed = null) {
@@ -223,6 +260,7 @@ function updateDashboard() {
 
   const taskHeadingCount = document.querySelector(".heading-count");
   taskHeadingCount.textContent = String(tasks.length);
+  updateStudyPlan();
 }
 
 function updateCurrentDate() {
@@ -240,8 +278,163 @@ function updateCurrentDate() {
     `${dateLabel.charAt(0).toUpperCase()}${dateLabel.slice(1)}`;
   document.querySelector("#current-date-summary").textContent =
     `JOUW ${weekday.toUpperCase()} IN ÉÉN OOGOPSLAG`;
+  document.querySelector("#plan-date-title").textContent =
+    `Vandaag, ${new Intl.DateTimeFormat("nl-NL", { day: "numeric", month: "long" }).format(today)}`;
   deadlineInput.min = dateString;
 }
+
+function buildStudyPlan() {
+  const priorityOrder = { laag: 1, gemiddeld: 2, hoog: 3 };
+  // Zet urgente taken vooraan, daarna de hoogste prioriteit en de vroegste deadline.
+  const orderedTasks = tasks
+    .filter((task) => !task.completed)
+    .map((task, index) => ({ task, index, deadlineInfo: getDeadlineInfo(task.deadline) }))
+    .sort((first, second) => (
+      Number(second.deadlineInfo.urgent) - Number(first.deadlineInfo.urgent)
+      || priorityOrder[second.task.priority] - priorityOrder[first.task.priority]
+      || first.task.deadline.localeCompare(second.task.deadline)
+      || first.index - second.index
+    ));
+
+  const planned = [];
+  const postponed = [];
+  let remainingHours = availableStudyHours;
+
+  // Sla een taak over als die niet past; kleinere taken kunnen de resterende tijd vullen.
+  orderedTasks.forEach(({ task, deadlineInfo }) => {
+    if (task.studyTime <= remainingHours + Number.EPSILON) {
+      planned.push({ task, deadlineInfo });
+      remainingHours = Math.max(0, remainingHours - task.studyTime);
+    } else {
+      postponed.push({ task, deadlineInfo });
+    }
+  });
+
+  return { planned, postponed, remainingHours };
+}
+
+function renderPlannedTask({ task, deadlineInfo }, index) {
+  const priorityClass = {
+    laag: "plan-mint",
+    gemiddeld: "plan-lilac",
+    hoog: "plan-peach"
+  }[task.priority];
+  const dotClass = {
+    laag: "dot-mint",
+    gemiddeld: "dot-lilac",
+    hoog: "dot-peach"
+  }[task.priority];
+
+  const item = document.createElement("article");
+  item.className = "plan-item";
+
+  const sequence = document.createElement("span");
+  sequence.className = "plan-time";
+  sequence.textContent = `${index + 1}e`;
+
+  const dot = document.createElement("span");
+  dot.className = `timeline-dot ${dotClass}`;
+
+  const details = document.createElement("div");
+  details.className = `plan-task ${priorityClass}`;
+
+  const meta = document.createElement("span");
+  meta.textContent = `${deadlineInfo.urgent ? "URGENT · " : ""}PRIORITEIT ${priorityLabels[task.priority].toUpperCase()}`;
+
+  const name = document.createElement("strong");
+  name.textContent = task.name;
+
+  const deadline = document.createElement("small");
+  deadline.textContent = `Deadline ${deadlineInfo.label} · ${formatStudyTime(task.studyTime)}`;
+
+  details.append(meta, name, deadline);
+  item.append(sequence, dot, details);
+  return item;
+}
+
+function renderPostponedTask({ task, deadlineInfo }) {
+  const item = document.createElement("article");
+  item.className = "postponed-task";
+
+  const name = document.createElement("strong");
+  name.textContent = task.name;
+
+  const duration = document.createElement("span");
+  duration.textContent = formatStudyTime(task.studyTime);
+
+  const reason = document.createElement("small");
+  reason.textContent = `Doorgeschoven · deadline ${deadlineInfo.label} · prioriteit ${priorityLabels[task.priority].toLowerCase()}`;
+
+  item.append(name, duration, reason);
+  return item;
+}
+
+function updateStudyPlan() {
+  const { planned, postponed, remainingHours } = buildStudyPlan();
+  const plannedHours = availableStudyHours - remainingHours;
+
+  availableHoursInput.value = String(availableStudyHours);
+  document.querySelector("#plan-availability-label").textContent =
+    `${formatStudyTime(availableStudyHours)} beschikbaar vandaag`;
+  planSummary.textContent =
+    `${formatStudyTime(plannedHours)} ingepland · ${formatStudyTime(remainingHours)} vrij`;
+
+  planTimeline.replaceChildren();
+  if (planned.length === 0) {
+    const emptyMessage = document.createElement("p");
+    emptyMessage.className = "planning-empty";
+    emptyMessage.textContent = tasks.some((task) => !task.completed)
+      ? "Je hebt vandaag geen beschikbare studietijd. Je open taken zijn doorgeschoven."
+      : "Je hebt geen openstaande taken om in te plannen.";
+    planTimeline.append(emptyMessage);
+  } else {
+    planned.forEach((task, index) => planTimeline.append(renderPlannedTask(task, index)));
+  }
+
+  postponedCount.textContent = String(postponed.length);
+  postponedList.replaceChildren();
+  if (postponed.length === 0) {
+    const message = document.createElement("p");
+    message.className = "planning-empty";
+    message.textContent = "Alle openstaande taken passen in de planning.";
+    postponedList.append(message);
+  } else {
+    postponed.forEach((task) => postponedList.append(renderPostponedTask(task)));
+  }
+}
+
+availabilityForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+
+  const value = availableHoursInput.value.trim();
+  const hours = Number(value);
+  if (value === "" || !Number.isFinite(hours)) {
+    showAvailabilityMessage("Vul je beschikbare studietijd in.", true);
+    availableHoursInput.focus();
+    return;
+  }
+  if (hours < 0) {
+    showAvailabilityMessage("Beschikbare studietijd kan niet negatief zijn.", true);
+    availableHoursInput.focus();
+    return;
+  }
+  if (availableHoursInput.validity.stepMismatch) {
+    showAvailabilityMessage("Vul de beschikbare tijd in stappen van een half uur in.", true);
+    availableHoursInput.focus();
+    return;
+  }
+
+  try {
+    localStorage.setItem(AVAILABLE_HOURS_STORAGE_KEY, String(hours));
+  } catch (error) {
+    showAvailabilityMessage("Je beschikbare tijd kon niet worden opgeslagen.", true);
+    return;
+  }
+
+  availableStudyHours = hours;
+  updateStudyPlan();
+  showAvailabilityMessage("Beschikbare studietijd opgeslagen.");
+});
 
 taskForm.addEventListener("submit", (event) => {
   event.preventDefault();
@@ -326,6 +519,7 @@ taskList.addEventListener("click", (event) => {
 });
 
 tasks = loadTasks();
+availableStudyHours = loadAvailableStudyHours();
 updateCurrentDate();
 renderTasks();
 updateDashboard();

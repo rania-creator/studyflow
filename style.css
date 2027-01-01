@@ -156,6 +156,17 @@ h2 { margin-bottom: 0; font-size: 16px; font-weight: 680; letter-spacing: -.25px
 .plan-date div { display: grid; gap: 4px; }
 .plan-date strong { font-size: 10px; font-weight: 650; }
 .plan-date div span { color: #98a198; font-size: 9px; }
+.availability-form { display: grid; gap: 7px; padding: 13px 0 5px; }
+.availability-form > label { color: #637067; font-size: 9px; font-weight: 650; }
+.availability-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 7px; }
+.availability-controls .input-with-suffix input { height: 34px; }
+.availability-controls .input-with-suffix span { top: 11px; }
+.availability-button { padding: 0 11px; border: 1px solid #e6ece5; border-radius: 7px; background: #fff; color: #68816c; cursor: pointer; font-size: 9px; font-weight: 650; }
+.availability-button:hover { background: #f8faf7; }
+.availability-button:focus-visible { outline: 2px solid #88a58a; outline-offset: 2px; }
+.availability-message { min-height: 0; margin: 0; color: #66816a; font-size: 9px; line-height: 1.45; }
+.availability-message.error { color: #b76e60; }
+.plan-summary { padding: 9px 0 3px; color: #87918a; font-size: 9px; line-height: 1.5; }
 .plan-timeline { display: grid; gap: 0; padding: 13px 0 3px; }
 .plan-item { position: relative; display: grid; grid-template-columns: 39px 12px minmax(0, 1fr); gap: 8px; }
 .plan-item:not(:last-child) .timeline-dot::after { position: absolute; top: 13px; left: 5px; width: 1px; height: calc(100% + 1px); background: #e9ede8; content: ""; }
@@ -169,8 +180,19 @@ h2 { margin-bottom: 0; font-size: 16px; font-weight: 680; letter-spacing: -.25px
 .plan-peach { border-color: #f6eee8; background: #fdfaf7; }
 .plan-task > span { color: #9990bb; font-size: 8px; font-weight: 750; letter-spacing: .55px; }
 .plan-peach > span { color: #c18b6e; }
+.plan-mint { border-color: #edf2eb; background: #f8fbf7; }
+.plan-mint > span { color: #7d9879; }
 .plan-task strong, .break-card strong { font-size: 10px; font-weight: 650; }
 .plan-task small { color: #969e97; font-size: 9px; }
+.postponed-section { padding-top: 10px; margin-top: 7px; border-top: 1px solid #f0f2ef; }
+.postponed-section h3 { display: flex; align-items: center; gap: 7px; margin: 0 0 8px; color: #707c73; font-size: 10px; font-weight: 680; }
+.postponed-count { display: grid; min-width: 18px; height: 18px; place-items: center; padding: 0 4px; border-radius: 6px; background: #f5f2e9; color: #a38b58; font-size: 9px; }
+.postponed-list { display: grid; gap: 6px; }
+.postponed-task { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; padding: 8px 9px; border: 1px solid #f0efea; border-radius: 7px; background: #fcfbf8; }
+.postponed-task strong { overflow: hidden; color: #657067; font-size: 9px; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+.postponed-task span { color: #a38b58; font-size: 8px; white-space: nowrap; }
+.postponed-task small { grid-column: 1 / -1; color: #98a198; font-size: 8px; }
+.planning-empty { padding: 7px 0 10px; margin: 0; color: #929b93; font-size: 9px; line-height: 1.55; }
 .break-card { display: grid; gap: 4px; padding: 5px 0 14px; }
 .break-card span { color: #969e97; font-size: 9px; }
 .plan-tip { display: flex; gap: 9px; padding: 11px 10px; border-radius: 8px; background: #f3f7f1; }

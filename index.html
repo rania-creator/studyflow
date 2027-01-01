@@ -144,21 +144,21 @@
               <span class="sparkle" aria-hidden="true">✦</span>
             </div>
             <p class="planning-intro">Een haalbare planning, afgestemd op jouw deadlines en beschikbare tijd.</p>
-            <div class="plan-date"><span class="calendar-icon" aria-hidden="true">▦</span><div><strong>Vandaag, 14 mei</strong><span>Je hebt 4 uur beschikbaar</span></div></div>
-            <div class="plan-timeline">
-              <article class="plan-item">
-                <span class="plan-time">10:00</span><span class="timeline-dot dot-lilac"></span>
-                <div class="plan-task plan-lilac"><span>45 MIN · BIOLOGIE</span><strong>Hoofdstuk 3 samenvatten</strong><small>Rustig beginnen, goed bezig!</small></div>
-              </article>
-              <article class="plan-item">
-                <span class="plan-time">11:00</span><span class="timeline-dot dot-peach"></span>
-                <div class="plan-task plan-peach"><span>1 UUR · WISKUNDE</span><strong>Oefenopgaven maken</strong><small>Deadline morgen · hoge prioriteit</small></div>
-              </article>
-              <article class="plan-item">
-                <span class="plan-time">12:00</span><span class="timeline-dot dot-mint"></span>
-                <div class="break-card"><strong>Even pauze nemen</strong><span>Je hebt het verdiend ☕</span></div>
-              </article>
-            </div>
+            <div class="plan-date"><span class="calendar-icon" aria-hidden="true">▦</span><div><strong id="plan-date-title"></strong><span id="plan-availability-label"></span></div></div>
+            <form class="availability-form" id="availability-form" novalidate>
+              <label for="available-hours">Beschikbare studietijd per dag</label>
+              <div class="availability-controls">
+                <div class="input-with-suffix"><input id="available-hours" name="available-hours" type="number" min="0" step="0.5" value="4" required><span>uur</span></div>
+                <button class="availability-button" type="submit">Opslaan</button>
+              </div>
+              <p class="availability-message" id="availability-message" role="status" aria-live="polite"></p>
+            </form>
+            <div class="plan-summary" id="plan-summary" aria-live="polite"></div>
+            <div class="plan-timeline" id="plan-timeline" aria-live="polite"></div>
+            <section class="postponed-section" aria-labelledby="postponed-heading">
+              <h3 id="postponed-heading">Doorgeschoven <span class="postponed-count" id="postponed-count">0</span></h3>
+              <div class="postponed-list" id="postponed-list" aria-live="polite"></div>
+            </section>
             <div class="plan-tip"><span aria-hidden="true">✧</span><p><strong>StudyFlow-tip</strong> Begin met je lastigste taak wanneer je energie nog hoog is.</p></div>
             <button class="secondary-button" type="button">Bekijk volledige planning <span aria-hidden="true">→</span></button>
           </aside>
