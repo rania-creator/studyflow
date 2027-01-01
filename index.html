@@ -107,7 +107,7 @@
 
             <section class="panel add-task-panel" id="nieuwe-taak">
               <div class="section-heading">
-                <div><p class="eyebrow">IETS NIEUWS PLANNEN?</p><h2>Taak toevoegen</h2></div>
+                <div><p class="eyebrow">IETS NIEUWS PLANNEN?</p><h2 id="task-form-heading">Taak toevoegen</h2></div>
                 <span class="add-icon" aria-hidden="true">＋</span>
               </div>
               <form class="task-form" id="task-form" novalidate>
@@ -132,7 +132,8 @@
                   <label for="study-time">Geschatte studietijd</label>
                   <div class="input-with-suffix"><input id="study-time" name="study-time" type="number" min="0.5" step="0.5" placeholder="1" required><span>uur</span></div>
                 </div>
-                <button class="primary-button" type="submit">＋ <span>Taak toevoegen</span></button>
+                <button class="primary-button" id="save-task-button" type="submit">＋ <span>Taak toevoegen</span></button>
+                <button class="cancel-edit-button" id="cancel-edit-button" type="button" hidden>Bewerken annuleren</button>
                 <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
               </form>
             </section>
