@@ -28,6 +28,9 @@ const taskNameInput = document.querySelector("#task-name");
 const deadlineInput = document.querySelector("#deadline");
 const priorityInput = document.querySelector("#priority");
 const studyTimeInput = document.querySelector("#study-time");
+const taskFormHeading = document.querySelector("#task-form-heading");
+const saveTaskButton = document.querySelector("#save-task-button");
+const cancelEditButton = document.querySelector("#cancel-edit-button");
 const taskList = document.querySelector("#task-list");
 const formMessage = document.querySelector("#form-message");
 const availabilityForm = document.querySelector("#availability-form");
@@ -41,6 +44,7 @@ const postponedList = document.querySelector("#postponed-list");
 let tasks = [];
 let storageReady = true;
 let availableStudyHours = DEFAULT_AVAILABLE_HOURS;
+let editingTaskId = null;
 
 function showMessage(message, isError = false) {
   formMessage.textContent = message;
@@ -50,6 +54,19 @@ function showMessage(message, isError = false) {
 function showAvailabilityMessage(message, isError = false) {
   availabilityMessage.textContent = message;
   availabilityMessage.classList.toggle("error", isError);
+}
+
+function setTaskFormMode(isEditing) {
+  taskFormHeading.textContent = isEditing ? "Taak bewerken" : "Taak toevoegen";
+  saveTaskButton.textContent = isEditing ? "Wijzigingen opslaan" : "＋ Taak toevoegen";
+  cancelEditButton.hidden = !isEditing;
+}
+
+function cancelTaskEdit() {
+  editingTaskId = null;
+  taskForm.reset();
+  setTaskFormMode(false);
+  showMessage("Bewerken geannuleerd.");
 }
 
 function loadAvailableStudyHours() {
@@ -213,7 +230,14 @@ function renderTask(task) {
   const deleteButton = createTaskButton("delete-task", `Verwijder taak: ${task.name}`, "delete", task.id);
   deleteButton.textContent = "×";
 
-  row.append(completionButton, taskInfo, priority, deadline, deleteButton);
+  const editButton = createTaskButton("edit-task", `Bewerk taak: ${task.name}`, "edit", task.id);
+  editButton.textContent = "Bewerken";
+
+  const taskActions = document.createElement("div");
+  taskActions.className = "task-actions";
+  taskActions.append(editButton, deleteButton);
+
+  row.append(completionButton, taskInfo, priority, deadline, taskActions);
   return row;
 }
 
@@ -431,12 +455,34 @@ taskForm.addEventListener("submit", (event) => {
     return;
   }
 
-  const newTask = {
-    id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+  const taskFields = {
     name,
     deadline,
     priority,
-    studyTime,
+    studyTime
+  };
+
+  if (editingTaskId !== null) {
+    const taskIndex = tasks.findIndex((task) => task.id === editingTaskId);
+    if (taskIndex === -1) {
+      showMessage("Deze taak bestaat niet meer. Je wijzigingen zijn niet opgeslagen.", true);
+      return;
+    }
+
+    const updatedTasks = tasks.slice();
+    updatedTasks[taskIndex] = { ...updatedTasks[taskIndex], ...taskFields };
+    if (saveTasks(updatedTasks)) {
+      editingTaskId = null;
+      taskForm.reset();
+      setTaskFormMode(false);
+      showMessage("Wijzigingen opgeslagen.");
+    }
+    return;
+  }
+
+  const newTask = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+    ...taskFields,
     completed: false
   };
 
@@ -445,6 +491,8 @@ taskForm.addEventListener("submit", (event) => {
     showMessage("Taak toegevoegd.");
   }
 });
+
+cancelEditButton.addEventListener("click", cancelTaskEdit);
 
 taskList.addEventListener("click", (event) => {
   const button = event.target.closest("button[data-action]");
@@ -457,8 +505,25 @@ taskList.addEventListener("click", (event) => {
     return;
   }
 
+  if (button.dataset.action === "edit") {
+    editingTaskId = task.id;
+    taskNameInput.value = task.name;
+    deadlineInput.value = task.deadline;
+    priorityInput.value = task.priority;
+    studyTimeInput.value = String(task.studyTime);
+    setTaskFormMode(true);
+    showMessage("");
+    taskNameInput.focus();
+    return;
+  }
+
   if (button.dataset.action === "delete") {
     if (saveTasks(tasks.filter((item) => item.id !== task.id))) {
+      if (editingTaskId === task.id) {
+        editingTaskId = null;
+        taskForm.reset();
+        setTaskFormMode(false);
+      }
       showMessage("Taak verwijderd.");
     }
     return;
